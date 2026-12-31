@@ -5,7 +5,7 @@ function size(){const d=Math.min(devicePixelRatio||1,2.5);snow.width=Math.round(
 size();addEventListener('resize',size)
 let homeVisible=true,snowFrame=0
 function resumeSnow(){if(!snowFrame&&!document.hidden&&(homeVisible||sparks.length))snowFrame=requestAnimationFrame(draw)}
-new IntersectionObserver(([e])=>{homeVisible=e.isIntersecting;resumeSnow()}).observe(by('home'))
+new IntersectionObserver(([e])=>{homeVisible=e.intersectionRatio>=.12;if(!homeVisible)g.clearRect(0,0,innerWidth,innerHeight);resumeSnow()},{threshold:[0,.12]}).observe(by('home'))
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(snowFrame);snowFrame=0}else resumeSnow()})
 function burst(){
  for(let n=0;n<(low?2:6);n++)setTimeout(()=>{
@@ -83,10 +83,10 @@ function sky(){
  try{await im.decode()}catch{im.src=card.photo.src;try{await im.decode()}catch{return}}
  if(card.px!==px)return
  if(card.el)card.el.replaceWith(im);else c.append(im)
- card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
+ interrupt();card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
  }
  new ResizeObserver(()=>{
- w=c.clientWidth;h=c.clientHeight;radius=Math.min(w,h)*.4
+ interrupt();w=c.clientWidth;h=c.clientHeight;radius=Math.min(w,h)*.4
  const side=radius*.42
  for(const card of cards){
  const p=card.photo,px=side*devicePixelRatio*Math.max(p.w/p.h,p.h/p.w)>600?800:600
@@ -94,28 +94,53 @@ function sky(){
  if(card.px!==px)loadCard(card,px)
  }
  }).observe(c)
- function shape(v){target=v;by('shape').textContent=v?'散开星空':'收成心形'}
+ let orbitStart=0,auto=false
+ const duration=58000
+ function interrupt(){
+ if(auto){
+ rot+=(performance.now()-orbitStart)*Math.PI*2/duration;auto=false
+ for(const card of cards){card.anim?.cancel();card.anim=null}
+ }
+ if(visible&&!frame)frame=requestAnimationFrame(draw)
+ }
+ function position(p,angle,m){
+ const a=p.angle+angle,z=p.k*Math.cos(a),x=radius*(p.k*Math.sin(a)*(1-m)+m*p.hx),y=radius*(p.b*(1-m)+m*p.hy)
+ const scale=(.31+.11*z*(1-m)-.08*m)/.42
+ return 'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,'+(z*10).toFixed(2)+'px) translate(-50%,-50%) scale('+scale.toFixed(4)+')'
+ }
+ function orbit(){
+ auto=true
+ for(const card of cards){
+ if(!card.el)continue
+ const transforms=Array.from({length:49},(_,i)=>position(card,rot+Math.PI*2*i/48,0))
+ card.anim=card.el.animate({transform:transforms},{duration,iterations:Infinity,easing:'linear'})
+ }
+ orbitStart=performance.now()
+ }
+ function shape(v){if(v===target)return;interrupt();target=v;by('shape').textContent=v?'散开星空':'收成心形'}
  bind('shape',()=>shape(1-target))
- c.onpointerdown=e=>{drag=[e.clientX,rot];c.setPointerCapture(e.pointerId)}
+ c.onpointerdown=e=>{interrupt();drag=[e.clientX,rot];c.setPointerCapture(e.pointerId)}
  c.onpointermove=e=>{if(drag)rot=drag[1]+(e.clientX-drag[0])/95}
  c.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag[0])<6)shape(1-target);drag=null}
  c.onpointercancel=()=>drag=null
  function draw(t){
- if(!visible)return
+ frame=0;if(!visible)return
  frame=requestAnimationFrame(draw)
  if(!w||t-prevTime<15)return
  const dt=Math.min(48,t-prevTime);prevTime=t
+ if(!auto){
  if(!drag)rot+=.000108*dt
  mix+=(target-mix)*(1-Math.exp(-dt/295))
  if(Math.abs(mix-target)<.001)mix=target
  for(let i=0;i<n;i++){
  const p=cards[i],im=p.el
  if(!im)continue
- const a=p.angle+rot,z=p.k*Math.cos(a),x=radius*(p.k*Math.sin(a)*(1-mix)+mix*p.hx),y=radius*(p.b*(1-mix)+mix*p.hy)
- const scale=(.31+.11*z*(1-mix)-.08*mix)/.42
- im.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,'+(z*10).toFixed(2)+'px) translate(-50%,-50%) scale('+scale.toFixed(4)+')'
+ im.style.transform=position(p,rot,mix)
  if(im.style.visibility)im.style.visibility=''
  }
+ if(!drag&&!target&&!mix&&cards.every(p=>p.el?.animate))orbit()
+ }
+ if(!model&&(auto||(!drag&&target&&mix===1))){cancelAnimationFrame(frame);frame=0}
  if(model&&video.readyState>=2&&t-last>120){last=t;try{
  let l=model.detectForVideo(video,t).landmarks[0]
  if(l){const dist=i=>Math.hypot(l[i].x-l[0].x,l[i].y-l[0].y),count=[8,12,16,20].filter(i=>dist(i)>dist(i-2)*1.18).length;if(count>=3)shape(0);if(count===0)shape(1)}
@@ -125,11 +150,11 @@ function sky(){
  token++;model?.close();model=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;cam.textContent='开启手势';hint.textContent=failed?'摄像头不可用，轻点或拖动星空':'左右拖动星空，轻点切换'
  }
  function sync(){
- visible=inView&&!document.hidden;cancelAnimationFrame(frame)
- if(visible){prevTime=0;frame=requestAnimationFrame(draw)}else stop()
+ visible=inView&&!document.hidden;cancelAnimationFrame(frame);frame=0
+ if(visible){prevTime=0;frame=requestAnimationFrame(draw)}else{interrupt();stop()}
  }
  new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(c)
- addEventListener('pagehide',()=>{visible=false;cancelAnimationFrame(frame);stop()})
+ addEventListener('pagehide',()=>{visible=false;cancelAnimationFrame(frame);frame=0;interrupt();stop()})
  addEventListener('pageshow',sync);document.addEventListener('visibilitychange',sync)
  cam.onclick=async()=>{
  if(cam.textContent!=='开启手势')return stop()
@@ -143,7 +168,7 @@ function sky(){
  if(id!==token)return
  const m=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'vendor/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1})
  if(id!==token)return m.close()
- model=m;hint.textContent='张开手掌散开，握拳收拢'
+ model=m;if(!frame)frame=requestAnimationFrame(draw);hint.textContent='张开手掌散开，握拳收拢'
  }catch{if(id===token)stop(true)}
  }
 }
