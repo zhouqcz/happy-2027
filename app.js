@@ -1,19 +1,23 @@
-﻿const q=s=>document.querySelector(s),by=id=>q('#'+id),bind=(id,f)=>by(id).onclick=f
+const q=s=>document.querySelector(s),by=id=>q('#'+id),bind=(id,f)=>by(id).onclick=f
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.hardwareConcurrency<=4
 const snow=by('snow'),g=snow.getContext('2d'),rand=Math.random,flakes=Array.from({length:low?22:78},()=>[rand(),rand(),rand()+.4]),sparks=[]
-function size(){snow.width=innerWidth;snow.height=innerHeight}
+function size(){const d=Math.min(devicePixelRatio||1,2.5);snow.width=Math.round(innerWidth*d);snow.height=Math.round(innerHeight*d);g.scale(d,d)}
 size();addEventListener('resize',size)
+let homeVisible=true,snowFrame=0
+function resumeSnow(){if(!snowFrame&&!document.hidden&&(homeVisible||sparks.length))snowFrame=requestAnimationFrame(draw)}
+new IntersectionObserver(([e])=>{homeVisible=e.isIntersecting;resumeSnow()}).observe(by('home'))
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(snowFrame);snowFrame=0}else resumeSnow()})
 function burst(){
  for(let n=0;n<(low?2:6);n++)setTimeout(()=>{
  let x=(.14+rand()*.72)*innerWidth,y=(.1+rand()*.5)*innerHeight,c=['#ffd9a7','#ffb8d5','#bad4ff'][n%3]
  for(let j=0;j<55;j++){let a=j*2.4,v=rand()*4+1;sparks.push({x,y,c,u:v*Math.cos(a),v:v*Math.sin(a),life:1})}
- },n*350)
+ resumeSnow()},n*350)
 }
 function draw(){
- g.clearRect(0,0,snow.width,snow.height);g.fillStyle='#fff4dc99'
- for(let f of flakes){f[1]=(f[1]+f[2]*.00045)%1;g.fillRect(f[0]*snow.width,f[1]*snow.height,f[2],f[2])}
+ snowFrame=0;g.clearRect(0,0,innerWidth,innerHeight);g.fillStyle='#fff4dc99'
+ if(homeVisible)for(let f of flakes){f[1]=(f[1]+f[2]*.00045)%1;g.fillRect(f[0]*innerWidth,f[1]*innerHeight,f[2],f[2])}
  for(let i=sparks.length-1;i>=0;i--){let p=sparks[i];g.globalAlpha=p.life;g.fillStyle=p.c;g.fillRect(p.x+=p.u,p.y+=p.v,2.4,2.4);p.v+=.04;p.u*=.99;if((p.life-=.012)<=0)sparks.splice(i,1)}
- g.globalAlpha=1;requestAnimationFrame(draw)
+ g.globalAlpha=1;if(!homeVisible&&!sparks.length)g.clearRect(0,0,innerWidth,innerHeight);resumeSnow()
 }
 draw()
 const fmt=z=>new Intl.DateTimeFormat('zh-CN',{timeZone:z,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),jp=fmt('Asia/Tokyo'),cn=fmt('Asia/Shanghai')
@@ -63,10 +67,33 @@ bind('start',async()=>{
 })
 
 function sky(){
- const c=by('stars'),ctx=c.getContext('2d'),video=q('video'),hint=by('hint'),cam=by('camera')
+ const c=by('stars'),video=q('video'),hint=by('hint'),cam=by('camera')
  let w,h,rot=0,mix=0,target=0,drag=null,visible=false,frame=0,stream,model,token=0,last=0
- const n=low?18:32,images=Array.from({length:n},(_,i)=>{let im=new Image;im.src=all[Math.floor(i*all.length/n)].thumb;return im})
- new ResizeObserver(()=>{w=c.clientWidth;h=c.clientHeight;let d=Math.min(devicePixelRatio,low?1:2);c.width=w*d;c.height=h*d;ctx.scale(d,d)}).observe(c)
+ const mobile=matchMedia('(max-width:900px),(pointer:coarse)').matches
+ const n=low?18:mobile?24:32
+ let radius=0,prevTime=0,inView=false
+ const cards=Array.from({length:n},(_,i)=>{
+ const u=i/n*Math.PI*2,b=(i+.5)/n*2-1
+ return {photo:all[Math.floor(i*all.length/n)],angle:i*2.4,b,k:Math.sqrt(1-b*b),hx:Math.sin(u)**3,hy:-(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u))/18,el:null,px:0}
+ })
+ async function loadCard(card,px){
+ card.px=px
+ const im=new Image;im.alt='';im.decoding='async';im.draggable=false
+ im.src=card.photo.src.replace('/src/','/'+px+'/')
+ try{await im.decode()}catch{im.src=card.photo.src;try{await im.decode()}catch{return}}
+ if(card.px!==px)return
+ if(card.el)card.el.replaceWith(im);else c.append(im)
+ card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
+ }
+ new ResizeObserver(()=>{
+ w=c.clientWidth;h=c.clientHeight;radius=Math.min(w,h)*.4
+ const side=radius*.42
+ for(const card of cards){
+ const p=card.photo,px=side*devicePixelRatio*Math.max(p.w/p.h,p.h/p.w)>600?800:600
+ if(card.el)card.el.style.width=card.el.style.height=side+'px'
+ if(card.px!==px)loadCard(card,px)
+ }
+ }).observe(c)
  function shape(v){target=v;by('shape').textContent=v?'散开星空':'收成心形'}
  bind('shape',()=>shape(1-target))
  c.onpointerdown=e=>{drag=[e.clientX,rot];c.setPointerCapture(e.pointerId)}
@@ -76,18 +103,19 @@ function sky(){
  function draw(t){
  if(!visible)return
  frame=requestAnimationFrame(draw)
- if(!w)return
- if(!drag)rot+=.0018
- mix+=(target-mix)*.055
- ctx.clearRect(0,0,w,h);const r=Math.min(w,h)*.4
- images.map((im,i)=>{
- let a=i*2.4+rot,b=(i+.5)/n*2-1,k=Math.sqrt(1-b*b),z=k*Math.cos(a),u=i/n*Math.PI*2
- let x=k*Math.sin(a)*(1-mix)+mix*Math.sin(u)**3,y=b*(1-mix)-mix*(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u))/18
- return {im,x:w/2+x*r,y:h/2+y*r,s:r*(.31+.11*z-.1*mix),z}
- }).sort((a,b)=>a.z-b.z).forEach(({im,x,y,s,z})=>{
- if(!im.naturalWidth)return
- let d=Math.min(im.width,im.height);ctx.globalAlpha=.72+.28*z;ctx.fillStyle='#ffdfbf';ctx.fillRect(x-s/2-1,y-s/2-1,s+2,s+2);ctx.drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,x-s/2,y-s/2,s,s)
- })
+ if(!w||t-prevTime<15)return
+ const dt=Math.min(48,t-prevTime);prevTime=t
+ if(!drag)rot+=.000108*dt
+ mix+=(target-mix)*(1-Math.exp(-dt/295))
+ if(Math.abs(mix-target)<.001)mix=target
+ for(let i=0;i<n;i++){
+ const p=cards[i],im=p.el
+ if(!im)continue
+ const a=p.angle+rot,z=p.k*Math.cos(a),x=radius*(p.k*Math.sin(a)*(1-mix)+mix*p.hx),y=radius*(p.b*(1-mix)+mix*p.hy)
+ const scale=(.31+.11*z*(1-mix)-.08*mix)/.42
+ im.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,'+(z*10).toFixed(2)+'px) translate(-50%,-50%) scale('+scale.toFixed(4)+')'
+ if(im.style.visibility)im.style.visibility=''
+ }
  if(model&&video.readyState>=2&&t-last>120){last=t;try{
  let l=model.detectForVideo(video,t).landmarks[0]
  if(l){const dist=i=>Math.hypot(l[i].x-l[0].x,l[i].y-l[0].y),count=[8,12,16,20].filter(i=>dist(i)>dist(i-2)*1.18).length;if(count>=3)shape(0);if(count===0)shape(1)}
@@ -96,8 +124,13 @@ function sky(){
  function stop(failed=false){
  token++;model?.close();model=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;cam.textContent='开启手势';hint.textContent=failed?'摄像头不可用，轻点或拖动星空':'左右拖动星空，轻点切换'
  }
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;cancelAnimationFrame(frame);if(visible)frame=requestAnimationFrame(draw);else stop()}).observe(c)
- addEventListener('pagehide',()=>stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ function sync(){
+ visible=inView&&!document.hidden;cancelAnimationFrame(frame)
+ if(visible){prevTime=0;frame=requestAnimationFrame(draw)}else stop()
+ }
+ new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(c)
+ addEventListener('pagehide',()=>{visible=false;cancelAnimationFrame(frame);stop()})
+ addEventListener('pageshow',sync);document.addEventListener('visibilitychange',sync)
  cam.onclick=async()=>{
  if(cam.textContent!=='开启手势')return stop()
  let id=++token;cam.textContent='关闭手势';hint.textContent='正在开启…'
