@@ -1,52 +1,74 @@
 const q=s=>document.querySelector(s),by=id=>q('#'+id),bind=(id,f)=>by(id).onclick=f
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.hardwareConcurrency<=4
-const snow=by('snow'),g=snow.getContext('2d'),rand=Math.random,flakes=Array.from({length:low?22:78},()=>[rand(),rand(),rand()+.4]),sparks=[]
-function size(){const d=Math.min(devicePixelRatio||1,2.5);snow.width=Math.round(innerWidth*d);snow.height=Math.round(innerHeight*d);g.scale(d,d)}
+const snow=by('snow'),g=snow.getContext('2d'),rand=Math.random,TAU=2*Math.PI
+const sparks=[],stars=Array.from({length:low?58:135},(_,i)=>[rand(),rand(),i%3,rand()*TAU])
+let width,height,visible=true,frame=0,last=0,meteor=0,meteorX=0,serial=0
+function size(){width=innerWidth;height=innerHeight;const d=Math.min(devicePixelRatio||1,2);snow.width=Math.round(width*d);snow.height=Math.round(height*d);g.scale(d,d)}
 size();addEventListener('resize',size)
-let homeVisible=true,snowFrame=0
-function resumeSnow(){if(!snowFrame&&!document.hidden&&(homeVisible||sparks.length))snowFrame=requestAnimationFrame(draw)}
-new IntersectionObserver(([e])=>{homeVisible=e.intersectionRatio>=.12;if(!homeVisible)g.clearRect(0,0,innerWidth,innerHeight);resumeSnow()},{threshold:[0,.12]}).observe(by('home'))
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(snowFrame);snowFrame=0}else resumeSnow()})
-function burst(){
- for(let n=0;n<(low?2:6);n++)setTimeout(()=>{
- let x=(.14+rand()*.72)*innerWidth,y=(.1+rand()*.5)*innerHeight,c=['#ffd9a7','#ffb8d5','#bad4ff'][n%3]
- for(let j=0;j<55;j++){let a=j*2.4,v=rand()*4+1;sparks.push({x,y,c,u:v*Math.cos(a),v:v*Math.sin(a),life:1})}
- resumeSnow()},n*350)
+function resume(){if(!frame&&!document.hidden&&(visible||sparks.length))frame=requestAnimationFrame(draw)}
+new IntersectionObserver(([e])=>{visible=e.intersectionRatio>.1;if(!visible&&!sparks.length)g.clearRect(0,0,width,height);resume()},{threshold:[0,.11]}).observe(by('home'))
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else resume()})
+const digits=['111101001010111','111101101101111','111101001010111','111001010010010'].map((s,i)=>i===0||i===2?'111001111100111':s)
+function explode(x,y,kind=serial++%4){
+ const color=['#ffe2a6','#f9a9ca','#b2d7ff','#fff1ce'][serial%4],n=low?48:82
+ function spark(u,v,secondary=false){if(sparks.length<(low?165:330))sparks.push({x,y,u,v,color,life:1,secondary})}
+ if(kind===3){let k=Math.min(width/430,1.5);for(let j=0;j<4;j++)for(let i=0;i<15;i++)if(digits[j][i]==='1')spark((j*4+i%3-7)*.48*k,(Math.floor(i/3)-2)*.54*k-1)}
+ else for(let i=0;i<n;i++){
+ let a=i*TAU/n,s=kind===0?2+rand()*3:4.5
+ if(kind===1)spark(4*Math.sin(a)**3,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/4-.6)
+ else spark(s*Math.cos(a),s*Math.sin(a)-.9,kind===2&&i%14===0)
+ }
+ resume()
 }
-function draw(){
- snowFrame=0;g.clearRect(0,0,innerWidth,innerHeight);g.fillStyle='#fff4dc99'
- if(homeVisible)for(let f of flakes){f[1]=(f[1]+f[2]*.00045)%1;g.fillRect(f[0]*innerWidth,f[1]*innerHeight,f[2],f[2])}
- for(let i=sparks.length-1;i>=0;i--){let p=sparks[i];g.globalAlpha=p.life;g.fillStyle=p.c;g.fillRect(p.x+=p.u,p.y+=p.v,2.4,2.4);p.v+=.04;p.u*=.99;if((p.life-=.012)<=0)sparks.splice(i,1)}
- g.globalAlpha=1;if(!homeVisible&&!sparks.length)g.clearRect(0,0,innerWidth,innerHeight);resumeSnow()
+function burst(){for(let i=0;i<8;i++)setTimeout(()=>explode((i%4===3?.5:.22+rand()*.56)*width,(.15+rand()*.44)*height,i%4),i*470)}
+by('home').addEventListener('click',e=>{if(!e.target.closest('button'))explode(e.clientX,e.clientY)})
+function draw(t){
+ frame=0;if(!visible&&!sparks.length){g.clearRect(0,0,width,height);return}
+ if(t-last<(sparks.length?14:32)){resume();return}
+ const dt=Math.min(2.5,(t-last)/16.67);last=t;g.clearRect(0,0,width,height)
+ if(visible){
+ g.fillStyle='#fff0d8'
+ for(const [x,y,z,a] of stars){g.globalAlpha=.5+.4*Math.sin(t*.0015+a);let r=.65+.51*z;g.fillRect((x*width+Math.sin(t*.00028+a)*(z+1)*4),y*height-scrollY*z*.14,r,r)}
+ if(t>meteor+6300){meteor=t;meteorX=width*(.55+.43*rand())}
+ const u=(t-meteor)/850;if(u<1&&meteor){g.strokeStyle='#ffe5bf';for(let i=0;i<13;i++){g.globalAlpha=(1-i/13)*Math.sin(u*Math.PI);g.beginPath();g.moveTo(meteorX-u*220+i*5,u*150+48-i*3);g.lineTo(meteorX-u*220+i*5+5,u*150+45-i*3);g.stroke()}}
+ }
+ for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];g.strokeStyle=p.color;g.globalAlpha=p.life*.55;g.beginPath();g.moveTo(p.x-p.u*2,p.y-p.v*2);p.x+=p.u*dt;p.y+=p.v*dt;g.lineTo(p.x,p.y);g.stroke();g.fillStyle=p.color;g.globalAlpha=p.life;g.fillRect(p.x,p.y,2,2);p.v+=.043*dt;p.u*=1-.016*dt;p.v*=1-.013*dt;p.life-=.012*dt
+ if(p.secondary&&p.life<.56){p.secondary=false;for(let j=0;j<7&&sparks.length<(low?165:330);j++)sparks.push({...p,u:Math.cos(j*TAU/7)*1.6,v:Math.sin(j*TAU/7)*1.6})}
+ if(p.life<=0)sparks.splice(i,1)}
+ g.globalAlpha=1;if(!visible&&!sparks.length)g.clearRect(0,0,width,height);resume()
 }
-draw()
+resume()
 const fmt=z=>new Intl.DateTimeFormat('zh-CN',{timeZone:z,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),jp=fmt('Asia/Tokyo'),cn=fmt('Asia/Shanghai')
 let done=false
 function tick(){
  const now=new Date(),t=Math.max(0,Math.ceil((new Date(2027,0,1)-now)/1000))
  by('cities').textContent='东京 '+jp.format(now)+'　　 北京 '+cn.format(now)
  by('time').textContent=t?'距新年 '+[Math.floor(t/86400),Math.floor(t/3600)%24,Math.floor(t/60)%60,t%60].map((v,i)=>String(v).padStart(2,'0')+'天时分秒'[i]).join(' '):'新年快乐'
- if(!t&&!done){burst();done=true;q('.orbit h2').textContent='小登，新年快乐'}clock()
+ if(!t&&!done){burst();done=true;q('.orbit h2').textContent='新年快乐'}clock()
 }
 tick();setInterval(tick,1000)
-const audio=q('audio'),sel=q('select'),range=q('input')
+const audio=q('audio'),sel=q('select'),range=by('seek')
 let saved=[0,0];try{saved=JSON.parse(localStorage.song||'[0,0]')}catch{}
 function song(i,t=0){
- sel.selectedIndex=(i+3)%3
+ sel.selectedIndex=(i+sel.length)%sel.length
  const src='music/'+(sel.selectedIndex+1)
- audio.src=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')
+ by('status').textContent='正在加载…';audio.src=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=4'
  audio.onloadedmetadata=()=>{if(t&&t<audio.duration)audio.currentTime=t}
- audio.play().catch(()=>by('play').textContent='▶')
+ playNow()
 }
 audio.ontimeupdate=()=>{if(audio.duration){range.value=1000*audio.currentTime/audio.duration;try{localStorage.song=JSON.stringify([sel.selectedIndex,audio.currentTime])}catch{}}}
 range.oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*range.value/1000}
-audio.onplaying=()=>by('play').textContent='Ⅱ';audio.onpause=()=>by('play').textContent='▶'
-bind('play',()=>audio.paused?audio.play().catch(()=>{}):audio.pause())
+function playNow(){audio.muted=false;audio.play().catch(e=>{if(e.name!=='AbortError')by('status').textContent='请点播放重试'})}
+audio.onplaying=()=>{by('play').textContent='暂停';by('status').textContent='♫ 正在播放'}
+audio.onpause=()=>{by('play').textContent='播放';by('status').textContent='已暂停'}
+audio.onerror=()=>by('status').textContent='载入失败，请重试'
+by('vol').oninput=e=>{let v=+e.target.value;audio.volume=v;if(Math.abs(audio.volume-v)>.02){by('status').textContent='请用手机音量键';e.target.value=audio.volume}}
+bind('play',()=>audio.paused?playNow():audio.pause())
 bind('prev',()=>song(sel.selectedIndex-1));audio.onended=()=>song(sel.selectedIndex+1);bind('next',audio.onended);sel.onchange=()=>song(sel.selectedIndex)
 let all=[],list=[],idx=0,scale=1,x=0,y=0
 const dlg=q('dialog'),pic=q('dialog img')
 function move(){pic.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'}
-function show(i){idx=(i+list.length)%list.length;pic.src=list[idx].src;scale=1;x=y=0;move();if(!dlg.open)dlg.showModal()}
+function show(i){idx=(i+list.length)%list.length;pic.src=list[idx].src+"?view=4";scale=1;x=y=0;move();if(!dlg.open)dlg.showModal()}
 bind('left',()=>show(idx-1));bind('right',()=>show(idx+1));bind('close',()=>dlg.close())
 dlg.onkeydown=e=>{if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)}
 let start,dist,base,pinch
@@ -54,15 +76,33 @@ const distance=t=>Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY
 pic.ontouchstart=e=>{let t=e.touches;pinch=t.length>1;start=[t[0].clientX-x,t[0].clientY-y];if(pinch){dist=distance(t);base=scale}}
 pic.ontouchmove=e=>{e.preventDefault();let t=e.touches;if(t.length>1)scale=Math.max(1,Math.min(5,base*distance(t)/dist));else if(!pinch){x=t[0].clientX-start[0];y=t[0].clientY-start[1]}move()}
 pic.ontouchend=e=>{if(e.touches.length||scale>1)return;if(!pinch){if(y>85&&y>Math.abs(x))dlg.close();else if(Math.abs(x)>50)show(idx-Math.sign(x))}x=y=0;move()}
-function filter(cat,b){
- list=all.filter(p=>cat==='全部'||p.cat===cat);q('#tabs .active')?.classList.remove('active');b.classList.add('active')
- by('grid').replaceChildren(...list.map((p,i)=>{let im=new Image;im.loading='lazy';im.alt=p.cat;im.style.aspectRatio=p.w+'/'+p.h;im.src=p.thumb;im.onclick=()=>show(i);return im}))
+let batch=0,observer,columns=[],heights=[],album=[]
+function append(){
+ const end=Math.min(batch+12,list.length)
+ while(batch<end){
+ const i=batch++,p=list[i],im=new Image
+ im.loading='lazy';im.decoding='async';im.alt=p.cat;im.width=p.w;im.height=p.h;im.style.aspectRatio=p.w+'/'+p.h;im.src=p.thumb+'?small=4'
+ im.onclick=()=>{by('grid').dataset.category=by('tabs').querySelector('.active').textContent;show(i)}
+ const col=heights.indexOf(Math.min(...heights));columns[col].append(im);heights[col]+=p.h/p.w
+ }
+ if(batch>=list.length)observer?.disconnect()
 }
+function filter(cat,b){
+ observer?.disconnect();list=all.filter(p=>cat==='全部'||p.cat===cat);album=list;q('#tabs .active')?.classList.remove('active');b.classList.add('active')
+ batch=0;columns=Array.from({length:innerWidth>=740?4:2},()=>document.createElement('div'));heights=columns.map(()=>0)
+ by('grid').replaceChildren(...columns);append()
+ observer=new IntersectionObserver(([e])=>{if(e.isIntersecting)append()},{rootMargin:'160px'})
+ if(batch<list.length)observer.observe(by('sentinel'))
+}
+dlg.onclose=()=>{list=album;dlg.classList.remove('cover');pic.removeAttribute('src')}
+document.querySelectorAll('#prints button').forEach((b,i)=>b.onclick=()=>{list=Array.from({length:5},(_,j)=>({src:'envelopes/'+(j+1)+'.png'}));dlg.classList.add('cover');show(i)})
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
+const photos=fetch('data/photos.json?w=4').then(r=>r.json())
 bind('fire',burst)
 bind('start',async()=>{
  song(...saved);burst();by('start').hidden=true;by('fire').hidden=false;q('main').hidden=false;buildCards();by('dome').scrollIntoView({behavior:'smooth'})
- all=await (await fetch('data/photos.json')).json()
- for(let cat of ['全部','我们','她','游戏时光','日常']){let b=document.createElement('button');b.textContent=cat;b.onclick=()=>filter(cat,b);by('tabs').append(b)}
+ all=await photos
+ for(let cat of ['全部','我们俩','你','一起打游戏','零零碎碎']){let b=document.createElement('button');b.textContent=cat;b.onclick=()=>filter(cat,b);by('tabs').append(b)}
  q('#tabs button').click();sky()
 })
 
@@ -80,7 +120,7 @@ function sky(){
  card.px=px
  const im=new Image;im.alt='';im.decoding='async';im.draggable=false
  im.src=card.photo.src.replace('/src/','/'+px+'/')
- try{await im.decode()}catch{im.src=card.photo.src;try{await im.decode()}catch{return}}
+ try{await im.decode()}catch{im.src=card.photo.thumb+'?small=4';try{await im.decode()}catch{return}}
  if(card.px!==px)return
  if(card.el)card.el.replaceWith(im);else c.append(im)
  interrupt();card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
@@ -141,34 +181,50 @@ function sky(){
  if(!drag&&!target&&!mix&&cards.every(p=>p.el?.animate))orbit()
  }
  if(!model&&(auto||(!drag&&target&&mix===1))){cancelAnimationFrame(frame);frame=0}
- if(model&&video.readyState>=2&&t-last>120){last=t;try{
- let l=model.detectForVideo(video,t).landmarks[0]
+ if(model&&video.readyState>=2&&t-last>60){last=t;try{
+ let l=(inference.drawImage(video,0,0,256,feed.height),model.detectForVideo(feed,t)).landmarks[0]
  if(l){const dist=i=>Math.hypot(l[i].x-l[0].x,l[i].y-l[0].y),count=[8,12,16,20].filter(i=>dist(i)>dist(i-2)*1.18).length;if(count>=3)shape(0);if(count===0)shape(1)}
  }catch{stop(true)}}
  }
+ const feed=document.createElement('canvas'),inference=feed.getContext('2d');feed.width=256
+ let timeout,preloaded=false
+ function preload(){
+ if(preloaded||navigator.connection?.saveData)return
+ preloaded=true
+ for(const url of ['vendor/hand_lite.task','vendor/vision_bundle.mjs'])fetch(url,{priority:'low',cache:'force-cache'}).catch(()=>{})
+ }
  function stop(failed=false){
- token++;model?.close();model=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;cam.textContent='开启手势';hint.textContent=failed?'摄像头不可用，轻点或拖动星空':'左右拖动星空，轻点切换'
+ clearTimeout(timeout);video.hidden=true
+ 
+ token++;stream?.getTracks().forEach(t=>t.stop());try{model?.close()}catch{}model=null;stream=null;video.srcObject=null;cam.textContent='开启手势';hint.textContent=failed?'摄像头不可用，轻点或拖动星空':'左右拖动星空，轻点切换'
  }
  function sync(){
  visible=inView&&!document.hidden;cancelAnimationFrame(frame);frame=0
  if(visible){prevTime=0;frame=requestAnimationFrame(draw)}else{interrupt();stop()}
  }
- new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(c)
+ new IntersectionObserver(([e])=>{inView=e.isIntersecting;if(inView)setTimeout(()=>{if(inView)preload()},900);sync()}).observe(c)
  addEventListener('pagehide',()=>{visible=false;cancelAnimationFrame(frame);frame=0;interrupt();stop()})
  addEventListener('pageshow',sync);document.addEventListener('visibilitychange',sync)
  cam.onclick=async()=>{
  if(cam.textContent!=='开启手势')return stop()
- let id=++token;cam.textContent='关闭手势';hint.textContent='正在开启…'
+ let id=++token;cam.textContent='关闭手势';video.hidden=false;hint.textContent='1/4　请允许使用前置摄像头'
+ timeout=setTimeout(()=>{if(id===token){stop();hint.textContent='等待超过 8 秒，仍可触摸控制。请在 Safari 中打开重试。'}},8000)
  try{
- let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false})
+ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:256},height:{ideal:192},frameRate:{ideal:18,max:20}},audio:false})
  if(id!==token)return s.getTracks().forEach(t=>t.stop())
- stream=s;video.srcObject=s;await video.play()
+ stream=s;video.srcObject=s;hint.textContent='2/4　正在打开预览';await video.play()
+ if(id!==token)return
+ feed.height=Math.round(256*video.videoHeight/video.videoWidth)||192
+ hint.textContent='3/4　正在载入手势模型'
  const {FilesetResolver,HandLandmarker}=await import('./vendor/vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks(new URL('vendor/wasm',location.href).href)
  if(id!==token)return
- const m=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'vendor/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1})
+ hint.textContent='4/4　正在启动识别'
+ const create=delegate=>HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'vendor/hand_lite.task',delegate},runningMode:'VIDEO',numHands:1})
+ let m
+ try{m=await create('GPU');cam.dataset.delegate='GPU'}catch{if(id!==token)return;m=await create('CPU');cam.dataset.delegate='CPU'}
  if(id!==token)return m.close()
- model=m;if(!frame)frame=requestAnimationFrame(draw);hint.textContent='张开手掌散开，握拳收拢'
+ clearTimeout(timeout);model=m;if(!frame)frame=requestAnimationFrame(draw);hint.textContent='张开手掌散开，握拳收拢'
  }catch{if(id===token)stop(true)}
  }
 }

@@ -19,3 +19,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.MediaPipe Tasks Vision 0.10.22-rc.20250304 and Hand Landmarker. Apache 2.0. Local WASM loaders route INFO lines to console.info.
+MediaPipe Hands Lite (Google, Apache 2.0): palm_detection_lite and hand_landmark_lite float16, bundled locally with matching Task normalization metadata. LXGW WenKai subset: see OFL.txt.
