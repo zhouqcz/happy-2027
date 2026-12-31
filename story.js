@@ -19,7 +19,7 @@ function enableFX(){
 function chime(type){
  if(!soundOn||document.hidden)return
  try{
- enableFX();if(!master||ac.state!=='running')return
+ if(!master||ac.state!=='running')return
  const o=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime
  const freq=type==='star'?1670:type==='heart'?230:918
  o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*(type==='star'?1.32:.76),t+.14)
@@ -28,9 +28,9 @@ function chime(type){
  }catch{}
 }
 function fxState(){$('#effects').textContent='音效 '+(soundOn?'开':'关');$('#effects').setAttribute('aria-pressed',String(soundOn))}
-$('#effects').onclick=()=>{soundOn=!soundOn;remember('effects6',soundOn);fxState();try{if(master)master.gain.value=soundOn?.05:0}catch{}if(soundOn)chime('paper')}
+$('#effects').onclick=()=>{soundOn=!soundOn;remember('effects6',soundOn);fxState();if(soundOn)enableFX();try{if(master)master.gain.value=soundOn?.05:0}catch{}if(soundOn)chime('paper')}
 fxState()
-document.addEventListener('pointerdown',enableFX,{once:true,passive:true})
+document.addEventListener('pointerdown',enableFX,{passive:true})
 function create(tag,cls,text){let el=document.createElement(tag);el.className=cls;if(text)el.textContent=text;return el}
 function buildCards(){
  const deck=$('#cards');if(deck.childElementCount)return
