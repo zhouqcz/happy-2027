@@ -1,43 +1,43 @@
-<!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1026"><meta name="robots" content="noindex,nofollow"><title>梁思濛，写给你的 2027</title><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="winter.woff2?v=5" crossorigin><link rel="stylesheet" href="style.css?winter=5">
-<body><audio preload="none" playsinline></audio><canvas id="snow"></canvas>
-<section id="home"><div class="date">十二月三十一日　　  夜</div>
-<div class="orbit"><h1>梁思濛，</h1><h2>陪你等一场烟花</h2><div class="year">2027</div></div>
-<div id="time">正在校准东京与北京时间…</div><p id="cities"></p><button id="start">听着歌，拆开这封信　↗</button><script>
-document.getElementById('start').addEventListener('click',function(){
- if(window.__startReady||window.__pendingStart)return
- window.__pendingStart=true;this.classList.add('pending');this.textContent='正在展开…'
- const a=document.querySelector('audio')
- if(a){let i=0;try{i=JSON.parse(localStorage.song||'[0]')[0]}catch{}
- if(!Number.isInteger(i)||i<0||i>=36)i=0
- a.src='music/'+(i+1)+(a.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=5';a.play().catch(()=>{})}
-})
-</script><button hidden id="fire">再放一场烟花　✧</button></section>
-<main hidden><nav><a href="#dome">星空</a><a href="#album">相册</a><a href="#wishes">礼品券</a><a href="#covers">红包封面</a><a href="#mail">信</a></nav>
-<section id="dome"><small>01　／　给你一片夜空</small><h2>把星星捧在手里</h2><div id="stars" aria-label="照片星空"><span class="loading" id="skyLoad" role="status">正在点亮你的星空…</span></div><video hidden playsinline webkit-playsinline muted></video>
-<button id="shape">收成心形</button>　<button id="camera">开启手势</button><p id="hint" role="status">左右拖动星空，轻点切换</p><p>微信里打不开摄像头时，点右上角「···」，选在 Safari 中打开。</p></section>
-<section id="album"><small>02　／　相册</small><h2>和你一起的日子</h2><div id="tabs"></div><div id="grid"></div><div id="sentinel"></div></section>
-<section id="wishes"><small>03　／　礼品券</small><h2>你来刮，我来兑现</h2><div id="cards"></div></section>
-<section id="covers"><small>04　／　红包封面</small><h2>选一张你喜欢的</h2><p>点开看大图，长按保存</p><div id="prints"><button aria-label="封面 1"><img loading="lazy" decoding="async" src="envelopes/1.webp" width="340" height="454" alt="红包封面 1"></button><button aria-label="封面 2"><img loading="lazy" decoding="async" src="envelopes/2.webp" width="340" height="454" alt="红包封面 2"></button><button aria-label="封面 3"><img loading="lazy" decoding="async" src="envelopes/3.webp" width="340" height="454" alt="红包封面 3"></button><button aria-label="封面 4"><img loading="lazy" decoding="async" src="envelopes/4.webp" width="340" height="454" alt="红包封面 4"></button><button aria-label="封面 5"><img loading="lazy" decoding="async" src="envelopes/5.webp" width="340" height="454" alt="红包封面 5"></button></div></section>
-<section id="mail"><small>05　／　信</small><h2>写给梁思濛</h2><button id="seal"><b>拆开信封</b></button><article hidden>小登：
-
-跨年了，想认真跟你说几句话。
-
-我很怀念以前的我们。一起打游戏到很晚，你看我的样子，还有抱着你时那种安心。两年没见了，这些我一直都记得。
-
-这段时间我难受过，也想过放弃，可每次翻到以前的照片，还是舍不得你。
-
-我知道你在日本工作很辛苦，也知道我有做得不好的地方。有时候我会把你的迁就当成爱，没有好好尊重你自己的想法，我会慢慢学着改。
-
-我想要的其实很简单。你偶尔主动找我一次，说说今天发生的趣事，告诉我你也会想我。忙的时候没关系，有空了回来听听我说话就好。
-
-你的辛苦和委屈，我也想认真听。
-
-如果你还爱我，让我感受到一点就好，我们找个时间好好聊聊以后。如果有些东西变了，也请诚实告诉我。
-
-我愿意等你很久，只希望这份等待，是我们两个人一起的选择。
-
-新年快乐。</article><p>从 2024.09.02 到今天</p><div id="clock"></div><button id="heart"></button></section>
-<footer><button id="prev" aria-label="上一首">‹</button><button id="play" aria-label="播放或暂停">播放</button><button id="next" aria-label="下一首">›</button><select aria-label="播放列表"><option>01　甜蜜的梦</option><option>02　吉隆坡的天气</option><option>03　秋去冬来</option><option>04　与我无关</option><option>05　叮咚</option><option>06　轻轻靠近</option><option>07　小马</option><option>08　一二三</option><option>09　想念慢慢积攒</option><option>10　十二岁</option><option>11　那年夏天</option><option>12　来不及</option><option>13　最好的夏天</option><option>14　亲亲</option><option>15　长相随</option><option>16　一直一起</option><option>17　藏进心口</option><option>18　梦想</option><option>19　这一秒</option><option>20　南风</option><option>21　初次见面</option><option>22　泡沫</option><option>23　特别的人</option><option>24　琵琶声</option><option>25　清风</option><option>26　节拍</option><option>27　想你的夜</option><option>28　欢笑声</option><option>29　天边</option><option>30　山间</option><option>31　一步一步</option><option>32　夜里</option><option>33　Superstar</option><option>34　告别</option><option>35　古亭</option><option>36　写给你</option></select><label>音量<input id="vol" aria-label="音量" type="range" min="0" max="1" value="1" step=".05"></label><output id="status">准备播放</output><input id="seek" aria-label="进度" type="range" min="0" max="1000" value="0"></footer></main>
-<dialog><span id="picLoad" class="loading" role="status">正在加载高清图…</span><img alt=""><button id="close" aria-label="关闭">×</button><button id="left">‹</button><button id="right">›</button></dialog>
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1026"><meta name="robots" content="noindex,nofollow"><title>梁思濛，写给你的 2027</title><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="winter.woff2?v=5" crossorigin><link rel="stylesheet" href="style.css?winter=5">
+<body><audio preload="none" playsinline></audio><canvas id="snow"></canvas>
+<section id="home"><div class="date">十二月三十一日　　  夜</div>
+<div class="orbit"><h1>梁思濛，</h1><h2>陪你等一场烟花</h2><div class="year">2027</div></div>
+<div id="time">正在校准东京与北京时间…</div><p id="cities"></p><button id="start">听着歌，拆开这封信　↗</button><script>
+document.getElementById('start').addEventListener('click',function(){
+ if(window.__startReady||window.__pendingStart)return
+ window.__pendingStart=true;this.classList.add('pending');this.textContent='正在展开…'
+ const a=document.querySelector('audio')
+ if(a){let i=0;try{i=JSON.parse(localStorage.song||'[0]')[0]}catch{}
+ if(!Number.isInteger(i)||i<0||i>=36)i=0
+ a.src='music/'+(i+1)+(a.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=5';a.play().catch(()=>{})}
+})
+</script><button hidden id="fire">再放一场烟花　✧</button></section>
+<main hidden><nav><a href="#dome">星空</a><a href="#album">相册</a><a href="#wishes">礼品券</a><a href="#covers">红包封面</a><a href="#mail">信</a></nav>
+<section id="dome"><small>01　／　给你一片夜空</small><h2>把星星捧在手里</h2><div id="stars" aria-label="照片星空"><span class="loading" id="skyLoad" role="status">正在点亮你的星空…</span></div><video hidden playsinline webkit-playsinline muted></video>
+<button id="shape">收成心形</button>　<button id="camera">开启手势</button><p id="hint" role="status">左右拖动星空，轻点切换</p><p>微信里打不开摄像头时，点右上角「···」，选在 Safari 中打开。</p></section>
+<section id="album"><small>02　／　相册</small><h2>和你一起的日子</h2><div id="tabs"></div><div id="grid"></div><div id="sentinel"></div></section>
+<section id="wishes"><small>03　／　礼品券</small><h2>你来刮，我来兑现</h2><div id="cards"></div></section>
+<section id="covers"><small>04　／　红包封面</small><h2>选一张你喜欢的</h2><p>点开看大图，长按保存</p><div id="prints"><button aria-label="封面 1"><img loading="lazy" decoding="async" src="envelopes/1.webp" width="340" height="454" alt="红包封面 1"></button><button aria-label="封面 2"><img loading="lazy" decoding="async" src="envelopes/2.webp" width="340" height="454" alt="红包封面 2"></button><button aria-label="封面 3"><img loading="lazy" decoding="async" src="envelopes/3.webp" width="340" height="454" alt="红包封面 3"></button><button aria-label="封面 4"><img loading="lazy" decoding="async" src="envelopes/4.webp" width="340" height="454" alt="红包封面 4"></button><button aria-label="封面 5"><img loading="lazy" decoding="async" src="envelopes/5.webp" width="340" height="454" alt="红包封面 5"></button></div></section>
+<section id="mail"><small>05　／　信</small><h2>写给梁思濛</h2><button id="seal"><b>拆开信封</b></button><article hidden>小登：
+
+跨年了，想认真跟你说几句话。
+
+我很怀念以前的我们。一起打游戏到很晚，你看我的样子，还有抱着你时那种安心。两年没见了，这些我一直都记得。
+
+这段时间我难受过，也想过放弃，可每次翻到以前的照片，还是舍不得你。
+
+我知道你在日本工作很辛苦，也知道我有做得不好的地方。有时候我会把你的迁就当成爱，没有好好尊重你自己的想法，我会慢慢学着改。
+
+我想要的其实很简单。你偶尔主动找我一次，说说今天发生的趣事，告诉我你也会想我。忙的时候没关系，有空了回来听听我说话就好。
+
+你的辛苦和委屈，我也想认真听。
+
+如果你还爱我，让我感受到一点就好，我们找个时间好好聊聊以后。如果有些东西变了，也请诚实告诉我。
+
+我愿意等你很久，只希望这份等待，是我们两个人一起的选择。
+
+新年快乐。</article><p>从 2024.09.02 到今天</p><div id="clock"></div><button id="heart"></button></section>
+<footer><button id="prev" aria-label="上一首">‹</button><button id="play" aria-label="播放或暂停">播放</button><button id="next" aria-label="下一首">›</button><select aria-label="播放列表"><option>01　甜蜜的梦</option><option>02　吉隆坡的天气</option><option>03　秋去冬来</option><option>04　与我无关</option><option>05　叮咚</option><option>06　轻轻靠近</option><option>07　小马</option><option>08　一二三</option><option>09　想念慢慢积攒</option><option>10　十二岁</option><option>11　那年夏天</option><option>12　来不及</option><option>13　最好的夏天</option><option>14　亲亲</option><option>15　长相随</option><option>16　一直一起</option><option>17　藏进心口</option><option>18　梦想</option><option>19　这一秒</option><option>20　南风</option><option>21　初次见面</option><option>22　泡沫</option><option>23　特别的人</option><option>24　琵琶声</option><option>25　清风</option><option>26　节拍</option><option>27　想你的夜</option><option>28　欢笑声</option><option>29　天边</option><option>30　山间</option><option>31　一步一步</option><option>32　夜里</option><option>33　Superstar</option><option>34　告别</option><option>35　古亭</option><option>36　写给你</option></select><label>音量<input id="vol" aria-label="音量" type="range" min="0" max="1" value="1" step=".05"></label><output id="status">准备播放</output><input id="seek" aria-label="进度" type="range" min="0" max="1000" value="0"></footer></main>
+<dialog><span id="picLoad" class="loading" role="status">正在加载高清图…</span><img alt=""><button id="close" aria-label="关闭">×</button><button id="left">‹</button><button id="right">›</button></dialog>
 <script defer src="story.js?w=5"></script><script type="module" src="app.js?w=5"></script></body></html>
