@@ -197,7 +197,7 @@ function horizontal(el,handlers){
  }
  el.onpointerup=e=>finish(e)
  el.onpointercancel=e=>finish(e,true)
- el.addEventListener('lostpointercapture',e=>finish(e,true))
+ el.addEventListener('lostpointercapture',e=>{if(e.target===el)finish(e,true)})
  el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&p?.lock!==1)finish(e,true)})
 }
 const prints=by('prints'),covers=[...prints.querySelectorAll('button')],dots=by('dots')
