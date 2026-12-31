@@ -68,7 +68,7 @@ function song(i,t=0){
  soundRequest++
  sel.selectedIndex=(i+sel.length)%sel.length
  const src='music/'+(sel.selectedIndex+1)
- by('status').textContent='正在加载…';const url=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=6'
+ by('status').textContent='正在加载…';const url=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=7'
  if(audio.getAttribute('src')!==url)audio.src=url
  const seek=()=>{if(t&&t<audio.duration)audio.currentTime=t}
  audio.onloadedmetadata=seek
@@ -111,8 +111,8 @@ function show(i,source){
  if(opening)returnFocus=source||document.activeElement
  origin=source||item.node||returnFocus
  resetView();pic.classList.remove('loaded');pic.removeAttribute('src')
- preview.src=item.thumb+'?w=6'
- loadLabel.hidden=false;loadLabel.textContent='正在加载高清原图…'
+ preview.src=item.thumb+'?w=7'
+ by('saveHint').hidden=true;loadLabel.hidden=false;loadLabel.textContent='正在加载高清原图…'
  if(opening){
  document.documentElement.classList.add('view-open')
  if(typeof dlg.showModal==='function')dlg.showModal()
@@ -127,13 +127,13 @@ function show(i,source){
  pic.src=hd.src
  try{await pic.decode()}catch{}
  if(token!==viewToken||closing||!dlg.hasAttribute('open'))return
- pic.classList.add('loaded');loadLabel.hidden=true
+ pic.classList.add('loaded');loadLabel.hidden=true;by('saveHint').hidden=!item.cover
  }
- hd.src=item.src+'?w=6'
+ hd.src=item.src+'?w=7'
 }
 function closeView(){
  if(closing||!dlg.hasAttribute('open'))return
- closing=true;const token=++viewToken
+ closing=true;by('saveHint').hidden=true;const token=++viewToken
  const finish=()=>{
  if(token!==viewToken)return
  if(typeof dlg.close==='function')dlg.close();else dlg.removeAttribute('open')
@@ -238,10 +238,10 @@ function append(){
  const end=Math.min(batch+12,album.length)
  while(batch<end){
  const i=batch++,p=album[i],im=new Image
- im.loading='lazy';im.decoding='async';im.alt=p.cat;im.width=p.w;im.height=p.h;im.style.aspectRatio=p.w+'/'+p.h;p.node=im;const tile=document.createElement('div');tile.className='tile';tile.style.aspectRatio=p.w+'/'+p.h;tile.append(im)
- im.onload=()=>requestAnimationFrame(()=>im.classList.add('loaded'))
- im.onerror=()=>{tile.classList.add('failed')}
- im.src=p.thumb+'?w=6';if(im.complete&&im.naturalWidth)im.onload()
+ im.loading=i<12?'eager':'lazy';im.decoding='async';im.alt=p.cat;im.width=p.w;im.height=p.h;im.style.aspectRatio=p.w+'/'+p.h;p.node=im;const tile=document.createElement('div');tile.className='tile pending';tile.style.aspectRatio=p.w+'/'+p.h;tile.append(im)
+ im.onload=()=>requestAnimationFrame(()=>{tile.classList.remove('pending');im.classList.add('loaded')})
+ im.onerror=()=>tile.classList.replace('pending','failed')
+ im.src=p.thumb+'?w=7';if(im.complete&&im.naturalWidth)im.onload()
  im.tabIndex=0;im.onclick=()=>{p.node=im;show(i,im)};im.onkeydown=e=>{if(e.key==='Enter')im.click()}
  const col=heights.indexOf(Math.min(...heights));columns[col].append(tile);heights[col]+=p.h/p.w
  }
@@ -254,8 +254,8 @@ function filter(cat,b){
  observer=new IntersectionObserver(([e],self)=>{if(self===observer&&e.isIntersecting&&e.boundingClientRect.top>=0)append()},{rootMargin:'160px'})
  if(batch<list.length)observer.observe(by('sentinel'))
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?w=6').catch(()=>{})
-const photos=fetch('data/photos.json?w=6').then(r=>r.json()).then(data=>data.filter(p=>/^(photos\/src\/)[0-9]+\.webp$/.test(p.src)&&/^photos\/thumb\/[0-9]+\.webp$/.test(p.thumb)&&Number.isFinite(p.w)&&Number.isFinite(p.h))).catch(()=>null)
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?w=7').catch(()=>{})
+const photos=fetch('data/photos.json?w=7').then(r=>r.json()).then(data=>data.filter(p=>/^(photos\/src\/)[0-9]+\.webp$/.test(p.src)&&/^photos\/thumb\/[0-9]+\.webp$/.test(p.thumb)&&Number.isFinite(p.w)&&Number.isFinite(p.h))).catch(()=>null)
 bind('fire',()=>burst())
 const whenIdle=window.requestIdleCallback?.bind(window)||((fn)=>setTimeout(fn,0))
 let entered=false
@@ -287,8 +287,8 @@ function sky(){
  async function loadCard(card,px){
  card.px=px;card.settled=false
  const im=new Image;im.alt='';im.decoding='async';im.draggable=false
- const thumb=card.photo.thumb+'?w=6'
- im.src=px===320?thumb:card.photo.src.replace('/src/','/'+px+'/')+'?w=6'
+ const thumb=card.photo.thumb+'?w=7'
+ im.src=px===320?thumb:card.photo.src.replace('/src/','/'+px+'/')+'?w=7'
  try{
   try{await im.decode()}catch(err){if(px===320)throw err;im.src=thumb;await im.decode()}
   if(card.px!==px)return
@@ -399,11 +399,11 @@ function sky(){
  if(id!==token)return
  feed.height=Math.round(256*video.videoHeight/video.videoWidth)||192
  hint.textContent='3/4　正在加载手势模型（首次约需几秒）'
- const {FilesetResolver,HandLandmarker}=await import('./vendor/vision_bundle.mjs?w=6')
- const files=await FilesetResolver.forVisionTasks(new URL('vendor/wasm',location.href).href);files.wasmLoaderPath+='?w=6';files.wasmBinaryPath+='?w=6'
+ const {FilesetResolver,HandLandmarker}=await import('./vendor/vision_bundle.mjs?w=7')
+ const files=await FilesetResolver.forVisionTasks(new URL('vendor/wasm',location.href).href);files.wasmLoaderPath+='?w=7';files.wasmBinaryPath+='?w=7'
  if(id!==token)return
  hint.textContent='4/4　正在启动识别'
- const create=delegate=>HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'vendor/hand_lite.task?w=6',delegate},runningMode:'VIDEO',numHands:1})
+ const create=delegate=>HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'vendor/hand_lite.task?w=7',delegate},runningMode:'VIDEO',numHands:1})
  let m
  try{m=await create('GPU');cam.dataset.delegate='GPU'}catch{if(id!==token)return;m=await create('CPU');cam.dataset.delegate='CPU'}
  if(id!==token)return m.close()

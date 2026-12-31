@@ -1,4 +1,4 @@
-﻿const $=s=>document.querySelector(s)
+const $=s=>document.querySelector(s)
 function clock(){
  const n=Math.max(0,Math.floor((Date.now()-Date.parse('2024-09-02T00:00:00+08:00'))/1000))
  const values=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60]
@@ -38,6 +38,7 @@ function buildCards(){
  words.forEach((text,i)=>{
  const btn=create('button','ticket'),fold=create('span','fold'),front=create('span','front'),back=create('span','back',text)
  front.append(create('i','serial','零'+('一二三四'[i])),create('span','prompt','轻点翻开这一份'),create('i','stamp','礼'))
+ back.append(create('span','turnHint','轻点翻回'))
  fold.append(front,back);btn.append(fold);deck.append(btn)
  const key='gift6-'+i
  let open=savedValue(key,false)===true,glowed=open||savedValue(key+'-seen',false)===true
