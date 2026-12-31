@@ -1,11 +1,11 @@
-﻿const cacheName='winter-site-v5'
+const cacheName='winter-site-v6'
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys()
  await Promise.all(keys.filter(k=>/^winter-(photos|site)-v\d+$/.test(k)&&k!==cacheName).map(k=>caches.delete(k)))
  await self.clients.claim()
  const cache=await caches.open(cacheName)
- await Promise.allSettled(['winter.woff2?v=5','night.jpg'].map(url=>cache.add(url)))
+ await Promise.allSettled(['winter.woff2?w=6','night.jpg?w=6'].map(url=>cache.add(url)))
 })()))
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url)
