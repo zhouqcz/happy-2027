@@ -3,7 +3,7 @@ const low=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.conn
 const snow=by('snow'),g=snow.getContext('2d'),rand=Math.random,TAU=2*Math.PI
 const sparks=[],stars=Array.from({length:low?58:135},(_,i)=>[rand(),rand(),i%3,rand()*TAU])
 let width,height,visible=true,frame=0,last=0,meteor=0,meteorX=0,serial=0
-function size(){width=innerWidth;height=innerHeight;const d=Math.min(devicePixelRatio||1,2);snow.width=Math.round(width*d);snow.height=Math.round(height*d);g.scale(d,d)}
+function size(){if(innerWidth===width&&Math.abs(innerHeight-height)<=100)return;width=innerWidth;height=innerHeight;const d=Math.min(devicePixelRatio||1,2);snow.width=Math.round(width*d);snow.height=Math.round(height*d);g.setTransform(d,0,0,d,0,0)}
 size();addEventListener('resize',size)
 function resume(){if(!frame&&!document.hidden&&(visible||sparks.length))frame=requestAnimationFrame(draw)}
 new IntersectionObserver(([e])=>{visible=e.intersectionRatio>.1;if(!visible&&!sparks.length)g.clearRect(0,0,width,height);resume()},{threshold:[0,.11]}).observe(by('home'))
@@ -20,7 +20,7 @@ function explode(x,y,kind=serial++%4){
  }
  resume()
 }
-function burst(){for(let i=0;i<8;i++)setTimeout(()=>explode((i%4===3?.5:.22+rand()*.56)*width,(.15+rand()*.44)*height,i%4),i*470)}
+function burst(count=8){for(let i=0;i<count;i++)setTimeout(()=>explode((i%4===3?.5:.22+rand()*.56)*width,(.15+rand()*.44)*height,i%4),i*470)}
 by('home').addEventListener('click',e=>{if(!e.target.closest('button'))explode(e.clientX,e.clientY)})
 function draw(t){
  frame=0;if(!visible&&!sparks.length){g.clearRect(0,0,width,height);return}
@@ -49,11 +49,18 @@ function tick(){
 tick();setInterval(tick,1000)
 const audio=q('audio'),sel=q('select'),range=by('seek')
 let saved=[0,0];try{saved=JSON.parse(localStorage.song||'[0,0]')}catch{}
+if(!Array.isArray(saved)||!Number.isInteger(saved[0])||saved[0]>=sel.length||saved[0]<0||!Number.isFinite(saved[1])||saved[1]<0){
+ saved=[0,0];try{localStorage.song='[0,0]'}catch{}
+}
 function song(i,t=0){
  sel.selectedIndex=(i+sel.length)%sel.length
  const src='music/'+(sel.selectedIndex+1)
- by('status').textContent='正在加载…';audio.src=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=4'
- audio.onloadedmetadata=()=>{if(t&&t<audio.duration)audio.currentTime=t}
+ by('status').textContent='正在加载…';const url=src+(audio.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=5'
+ if(audio.getAttribute('src')!==url)audio.src=url
+ const seek=()=>{if(t&&t<audio.duration)audio.currentTime=t}
+ audio.onloadedmetadata=seek
+ if(audio.readyState>=1)seek()
+ if(!audio.paused){audio.onplaying();return}
  playNow()
 }
 audio.ontimeupdate=()=>{if(audio.duration){range.value=1000*audio.currentTime/audio.duration;try{localStorage.song=JSON.stringify([sel.selectedIndex,audio.currentTime])}catch{}}}
@@ -68,7 +75,14 @@ bind('prev',()=>song(sel.selectedIndex-1));audio.onended=()=>song(sel.selectedIn
 let all=[],list=[],idx=0,scale=1,x=0,y=0
 const dlg=q('dialog'),pic=q('dialog img')
 function move(){pic.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'}
-function show(i){idx=(i+list.length)%list.length;pic.src=list[idx].src+"?view=4";scale=1;x=y=0;move();if(!dlg.open)dlg.showModal()}
+function show(i){
+ idx=(i+list.length)%list.length
+ const label=by('picLoad')
+ label.textContent='正在加载高清图…';label.hidden=false
+ pic.classList.remove('loaded');pic.onload=()=>{if(pic.naturalWidth){label.hidden=true;requestAnimationFrame(()=>pic.classList.add('loaded'))}}
+ pic.onerror=()=>{if(dlg.open)label.textContent='暂时加载不了，试试下一张'}
+ pic.src=list[idx].src+'?view=4';scale=1;x=y=0;move();if(!dlg.open)dlg.showModal()
+}
 bind('left',()=>show(idx-1));bind('right',()=>show(idx+1));bind('close',()=>dlg.close())
 dlg.onkeydown=e=>{if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)}
 let start,dist,base,pinch
@@ -81,9 +95,12 @@ function append(){
  const end=Math.min(batch+12,list.length)
  while(batch<end){
  const i=batch++,p=list[i],im=new Image
- im.loading='lazy';im.decoding='async';im.alt=p.cat;im.width=p.w;im.height=p.h;im.style.aspectRatio=p.w+'/'+p.h;im.src=p.thumb+'?small=4'
+ im.loading='lazy';im.decoding='async';im.alt=p.cat;im.width=p.w;im.height=p.h;im.style.aspectRatio=p.w+'/'+p.h;const tile=document.createElement('div');tile.className='tile';tile.style.aspectRatio=p.w+'/'+p.h;tile.append(im)
+ im.onload=()=>requestAnimationFrame(()=>im.classList.add('loaded'))
+ im.onerror=()=>{tile.classList.add('failed')}
+ im.src=p.thumb+'?small=4';if(im.complete&&im.naturalWidth)im.onload()
  im.onclick=()=>{by('grid').dataset.category=by('tabs').querySelector('.active').textContent;show(i)}
- const col=heights.indexOf(Math.min(...heights));columns[col].append(im);heights[col]+=p.h/p.w
+ const col=heights.indexOf(Math.min(...heights));columns[col].append(tile);heights[col]+=p.h/p.w
  }
  if(batch>=list.length)observer?.disconnect()
 }
@@ -97,14 +114,23 @@ function filter(cat,b){
 dlg.onclose=()=>{list=album;dlg.classList.remove('cover');pic.removeAttribute('src')}
 document.querySelectorAll('#prints button').forEach((b,i)=>b.onclick=()=>{list=Array.from({length:5},(_,j)=>({src:'envelopes/'+(j+1)+'.png'}));dlg.classList.add('cover');show(i)})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
-const photos=fetch('data/photos.json?w=4').then(r=>r.json())
-bind('fire',burst)
-bind('start',async()=>{
- song(...saved);burst();by('start').hidden=true;by('fire').hidden=false;q('main').hidden=false;buildCards();by('dome').scrollIntoView({behavior:'smooth'})
+const photos=fetch('data/photos.json?w=5').then(r=>r.json()).catch(()=>null)
+bind('fire',()=>burst())
+let entered=false
+async function enter(){
+ if(entered)return
+ entered=true
+ song(...saved);burst(4);by('start').hidden=true;by('fire').hidden=false;q('main').hidden=false
+ const gifts=new IntersectionObserver(([e])=>{if(e.isIntersecting){gifts.disconnect();buildCards()}},{rootMargin:'300px'})
+ gifts.observe(by('wishes'))
+ by('dome').scrollIntoView({behavior:'smooth'})
  all=await photos
+ if(!all?.length){by('skyLoad').textContent='照片暂时加载不了，请刷新重试';return}
  for(let cat of ['全部','我们俩','你','一起打游戏','零零碎碎']){let b=document.createElement('button');b.textContent=cat;b.onclick=()=>filter(cat,b);by('tabs').append(b)}
  q('#tabs button').click();sky()
-})
+}
+bind('start',enter);window.__startReady=true
+if(window.__pendingStart)enter()
 
 function sky(){
  const c=by('stars'),video=q('video'),hint=by('hint'),cam=by('camera')
@@ -114,22 +140,35 @@ function sky(){
  let radius=0,prevTime=0,inView=false
  const cards=Array.from({length:n},(_,i)=>{
  const u=i/n*Math.PI*2,b=(i+.5)/n*2-1
- return {photo:all[Math.floor(i*all.length/n)],angle:i*2.4,b,k:Math.sqrt(1-b*b),hx:Math.sin(u)**3,hy:-(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u))/18,el:null,px:0}
+ return {photo:all[Math.floor(i*all.length/n)],angle:i*2.4,b,k:Math.sqrt(1-b*b),hx:Math.sin(u)**3,hy:-(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u))/18,el:null,px:0,settled:false}
  })
  async function loadCard(card,px){
- card.px=px
+ card.px=px;card.settled=false
  const im=new Image;im.alt='';im.decoding='async';im.draggable=false
- im.src=card.photo.src.replace('/src/','/'+px+'/')
- try{await im.decode()}catch{im.src=card.photo.thumb+'?small=4';try{await im.decode()}catch{return}}
- if(card.px!==px)return
- if(card.el)card.el.replaceWith(im);else c.append(im)
- interrupt();card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
+ const thumb=card.photo.thumb+'?small=4'
+ im.src=px===320?thumb:card.photo.src.replace('/src/','/'+px+'/')
+ try{
+  try{await im.decode()}catch(err){if(px===320)throw err;im.src=thumb;await im.decode()}
+  if(card.px!==px)return
+  interrupt()
+  if(card.el)card.el.replaceWith(im);else c.append(im)
+  card.el=im;im.style.width=im.style.height=radius*.42+'px';im.style.visibility='hidden'
+  requestAnimationFrame(()=>requestAnimationFrame(()=>im.classList.add('loaded')))
+ }catch{}finally{
+  if(card.px===px){
+   card.settled=true
+   const ready=cards.filter(p=>p.el).length,finished=cards.every(p=>p.settled)
+   if(ready>=6||finished&&ready)by('skyLoad').classList.add('done')
+   else if(finished)by('skyLoad').textContent='照片暂时加载不了，请刷新重试'
+   if(finished)interrupt()
+  }
+ }
  }
  new ResizeObserver(()=>{
  interrupt();w=c.clientWidth;h=c.clientHeight;radius=Math.min(w,h)*.4
  const side=radius*.42
  for(const card of cards){
- const p=card.photo,px=side*devicePixelRatio*Math.max(p.w/p.h,p.h/p.w)>600?800:600
+ const p=card.photo,px=side*devicePixelRatio<=340?320:side*devicePixelRatio*Math.max(p.w/p.h,p.h/p.w)>600?800:600
  if(card.el)card.el.style.width=card.el.style.height=side+'px'
  if(card.px!==px)loadCard(card,px)
  }
@@ -178,7 +217,7 @@ function sky(){
  im.style.transform=position(p,rot,mix)
  if(im.style.visibility)im.style.visibility=''
  }
- if(!drag&&!target&&!mix&&cards.every(p=>p.el?.animate))orbit()
+ if(!drag&&!target&&!mix&&cards.every(p=>p.settled&&(!p.el||p.el.animate)))orbit()
  }
  if(!model&&(auto||(!drag&&target&&mix===1))){cancelAnimationFrame(frame);frame=0}
  if(model&&video.readyState>=2&&t-last>60){last=t;try{
@@ -187,12 +226,7 @@ function sky(){
  }catch{stop(true)}}
  }
  const feed=document.createElement('canvas'),inference=feed.getContext('2d');feed.width=256
- let timeout,preloaded=false
- function preload(){
- if(preloaded||navigator.connection?.saveData)return
- preloaded=true
- for(const url of ['vendor/hand_lite.task','vendor/vision_bundle.mjs'])fetch(url,{priority:'low',cache:'force-cache'}).catch(()=>{})
- }
+ let timeout
  function stop(failed=false){
  clearTimeout(timeout);video.hidden=true
  
@@ -202,20 +236,21 @@ function sky(){
  visible=inView&&!document.hidden;cancelAnimationFrame(frame);frame=0
  if(visible){prevTime=0;frame=requestAnimationFrame(draw)}else{interrupt();stop()}
  }
- new IntersectionObserver(([e])=>{inView=e.isIntersecting;if(inView)setTimeout(()=>{if(inView)preload()},900);sync()}).observe(c)
+ new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(c)
  addEventListener('pagehide',()=>{visible=false;cancelAnimationFrame(frame);frame=0;interrupt();stop()})
  addEventListener('pageshow',sync);document.addEventListener('visibilitychange',sync)
  cam.onclick=async()=>{
  if(cam.textContent!=='开启手势')return stop()
  let id=++token;cam.textContent='关闭手势';video.hidden=false;hint.textContent='1/4　请允许使用前置摄像头'
- timeout=setTimeout(()=>{if(id===token){stop();hint.textContent='等待超过 8 秒，仍可触摸控制。请在 Safari 中打开重试。'}},8000)
+
  try{
  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:256},height:{ideal:192},frameRate:{ideal:18,max:20}},audio:false})
  if(id!==token)return s.getTracks().forEach(t=>t.stop())
+ timeout=setTimeout(()=>{if(id===token){stop();hint.textContent='等待超过 15 秒，仍可触摸控制。请在 Safari 中打开重试。'}},15000)
  stream=s;video.srcObject=s;hint.textContent='2/4　正在打开预览';await video.play()
  if(id!==token)return
  feed.height=Math.round(256*video.videoHeight/video.videoWidth)||192
- hint.textContent='3/4　正在载入手势模型'
+ hint.textContent='3/4　正在加载手势模型（首次约需几秒）'
  const {FilesetResolver,HandLandmarker}=await import('./vendor/vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks(new URL('vendor/wasm',location.href).href)
  if(id!==token)return

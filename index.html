@@ -1,11 +1,20 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1026"><meta name="robots" content="noindex,nofollow"><title>梁思濛，写给你的 2027</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?winter=4">
-<body><canvas id="snow"></canvas>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1026"><meta name="robots" content="noindex,nofollow"><title>梁思濛，写给你的 2027</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?winter=5">
+<body><audio preload="none" playsinline></audio><canvas id="snow"></canvas>
 <section id="home"><div class="date">十二月三十一日　　  夜</div>
 <div class="orbit"><h1>梁思濛，</h1><h2>陪你等一场烟花</h2><div class="year">2027</div></div>
-<div id="time"></div><p id="cities"></p><button id="start">听着歌，拆开这封信　↗</button><button hidden id="fire">再放一场烟花　✧</button><p>轻点夜空，放一朵烟花</p></section>
+<div id="time">正在校准东京与北京时间…</div><p id="cities"></p><button id="start">听着歌，拆开这封信　↗</button><script>
+document.getElementById('start').addEventListener('click',function(){
+ if(window.__startReady||window.__pendingStart)return
+ window.__pendingStart=true;this.classList.add('pending');this.textContent='正在展开…'
+ const a=document.querySelector('audio')
+ if(a){let i=0;try{i=JSON.parse(localStorage.song||'[0]')[0]}catch{}
+ if(!Number.isInteger(i)||i<0||i>=36)i=0
+ a.src='music/'+(i+1)+(a.canPlayType('audio/mp4')?'.m4a':'.mp3')+'?clip=5';a.play().catch(()=>{})}
+})
+</script><button hidden id="fire">再放一场烟花　✧</button><p>轻点夜空，放一朵烟花</p></section>
 <main hidden><nav><a href="#dome">星空</a><a href="#album">相册</a><a href="#wishes">礼品券</a><a href="#covers">红包封面</a><a href="#mail">信</a></nav>
-<section id="dome"><small>01　／　给你一片夜空</small><h2>把星星捧在手里</h2><div id="stars" aria-label="照片星空"></div><video hidden playsinline webkit-playsinline muted></video>
+<section id="dome"><small>01　／　给你一片夜空</small><h2>把星星捧在手里</h2><div id="stars" aria-label="照片星空"><span class="loading" id="skyLoad" role="status">正在点亮你的星空…</span></div><video hidden playsinline webkit-playsinline muted></video>
 <button id="shape">收成心形</button>　<button id="camera">开启手势</button><p id="hint" role="status">左右拖动星空，轻点切换</p><p>微信里打不开摄像头时，点右上角「···」，选在 Safari 中打开。</p></section>
 <section id="album"><small>02　／　相册</small><h2>和你一起的日子</h2><div id="tabs"></div><div id="grid"></div><div id="sentinel"></div></section>
 <section id="wishes"><small>03　／　礼品券</small><h2>你来刮，我来兑现</h2><div id="cards"></div></section>
@@ -29,6 +38,6 @@
 我愿意等你很久，只希望这份等待，是我们两个人一起的选择。
 
 新年快乐。</article><p>从 2024.09.02 到今天</p><div id="clock"></div><button id="heart"></button></section>
-<footer><audio preload="none" playsinline></audio><button id="prev" aria-label="上一首">‹</button><button id="play" aria-label="播放或暂停">播放</button><button id="next" aria-label="下一首">›</button><select aria-label="播放列表"><option>01　甜蜜的梦</option><option>02　吉隆坡的天气</option><option>03　夜色合唱</option><option>04　秋去冬来</option><option>05　开学铃</option><option>06　叮咚</option><option>07　等你在楼下</option><option>08　轻轻靠近</option><option>09　小马</option><option>10　一二三</option><option>11　樱花未开</option><option>12　甜甜的</option><option>13　后会无期</option><option>14　在夜半</option><option>15　想念慢慢积攒</option><option>16　十二岁</option><option>17　那年夏天</option><option>18　来不及</option><option>19　青春</option><option>20　最好的夏天</option><option>21　亲亲</option><option>22　轻快舞步</option><option>23　长相随</option><option>24　一直一起</option><option>25　藏进心口</option><option>26　热闹开场</option><option>27　花海</option><option>28　一起约定</option><option>29　梦想</option><option>30　这一秒</option><option>31　南风</option><option>32　轻快舞步·再唱</option><option>33　初次见面</option><option>34　阳光下</option><option>35　爱一个人</option><option>36　琵琶声</option><option>37　清风</option><option>38　节拍</option><option>39　想你的夜</option><option>40　欢笑声</option><option>41　天边</option><option>42　山间</option><option>43　一步一步</option><option>44　夜里</option><option>45　微光</option><option>46　沙哑的爱</option><option>47　告别</option><option>48　风走了</option><option>49　海草舞</option><option>50　古亭</option><option>51　写给你</option></select><label>音量<input id="vol" aria-label="音量" type="range" min="0" max="1" value="1" step=".05"></label><output id="status">准备播放</output><input id="seek" aria-label="进度" type="range" min="0" max="1000" value="0"></footer></main>
-<dialog><img alt=""><button id="close" aria-label="关闭">×</button><button id="left">‹</button><button id="right">›</button></dialog>
-<script defer src="story.js?w=4"></script><script type="module" src="app.js?w=4"></script></body></html>
+<footer><button id="prev" aria-label="上一首">‹</button><button id="play" aria-label="播放或暂停">播放</button><button id="next" aria-label="下一首">›</button><select aria-label="播放列表"><option>01　甜蜜的梦</option><option>02　吉隆坡的天气</option><option>03　秋去冬来</option><option>04　与我无关</option><option>05　叮咚</option><option>06　轻轻靠近</option><option>07　小马</option><option>08　一二三</option><option>09　想念慢慢积攒</option><option>10　十二岁</option><option>11　那年夏天</option><option>12　来不及</option><option>13　最好的夏天</option><option>14　亲亲</option><option>15　长相随</option><option>16　一直一起</option><option>17　藏进心口</option><option>18　梦想</option><option>19　这一秒</option><option>20　南风</option><option>21　初次见面</option><option>22　泡沫</option><option>23　特别的人</option><option>24　琵琶声</option><option>25　清风</option><option>26　节拍</option><option>27　想你的夜</option><option>28　欢笑声</option><option>29　天边</option><option>30　山间</option><option>31　一步一步</option><option>32　夜里</option><option>33　Superstar</option><option>34　告别</option><option>35　古亭</option><option>36　写给你</option></select><label>音量<input id="vol" aria-label="音量" type="range" min="0" max="1" value="1" step=".05"></label><output id="status">准备播放</output><input id="seek" aria-label="进度" type="range" min="0" max="1000" value="0"></footer></main>
+<dialog><span id="picLoad" class="loading" role="status">正在加载高清图…</span><img alt=""><button id="close" aria-label="关闭">×</button><button id="left">‹</button><button id="right">›</button></dialog>
+<script defer src="story.js?w=5"></script><script type="module" src="app.js?w=5"></script></body></html>
